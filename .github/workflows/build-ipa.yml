@@ -19,7 +19,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -f project.yml ] && [ -f KidsLearning-v2-source.zip ]; then
+          if [ ! -f project.yml ] && [ -f KidsLearning-v2.1-source.zip ]; then
+            unzip -o KidsLearning-v2.1-source.zip
+          elif [ ! -f project.yml ] && [ -f KidsLearning-v2-source.zip ]; then
             unzip -o KidsLearning-v2-source.zip
           elif [ ! -f project.yml ] && [ -f KidsLearning-source.zip ]; then
             unzip -o KidsLearning-source.zip
@@ -81,10 +83,10 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: kidslearning-v2.0-${{ github.run_number }}
-          name: 小小探索家 2.0 未签名 IPA
+          tag_name: kidslearning-v2.1-${{ github.run_number }}
+          name: 小小探索家 2.1 未签名 IPA
           body: |
-            3～4 岁幼儿园学习 App 2.0（学习地图、每日任务、复习小屋、跟读录音、家长报告；Codemagic 已验证可编译，本包由 GitHub Actions 编译存档）。
+            3～4 岁幼儿园学习 App 2.1（学习地图、每日任务、复习小屋、跟读录音、家长报告，内置离线儿童语音包，完全不联网）。
             这是未签名 IPA，请用自己的侧载工具签名安装。
             Bundle ID: com.jiege.kidslearning
             最低系统: iOS / iPadOS 16
