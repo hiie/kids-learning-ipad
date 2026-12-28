@@ -1,0 +1,89 @@
+name: Build KidsLearning IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unpack source if needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f project.yml ] && [ -f KidsLearning-source.zip ]; then
+            unzip -o KidsLearning-source.zip
+          fi
+          if [ ! -f project.yml ] && [ -f KidsLearningApp/project.yml ]; then
+            cp -R KidsLearningApp/. .
+          fi
+          test -f project.yml
+          ls -la
+
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project KidsLearning.xcodeproj \
+            -scheme KidsLearning \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/KidsLearning.app"
+          test -d "$APP_PATH"
+          plutil -p "$APP_PATH/Info.plist"
+          rm -rf Payload KidsLearning-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry KidsLearning-unsigned.ipa Payload
+          ls -lh KidsLearning-unsigned.ipa
+          shasum -a 256 KidsLearning-unsigned.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KidsLearning-unsigned-ipa
+          path: KidsLearning-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kidslearning-v1.0-${{ github.run_number }}
+          name: 小小探索家 1.0 未签名 IPA
+          body: |
+            3～4 岁幼儿园学习 App（iPad 大屏触控优化）。
+            这是未签名 IPA，请用自己的侧载工具签名安装。
+            Bundle ID: com.jiege.kidslearning
+            最低系统: iOS / iPadOS 16
+          files: KidsLearning-unsigned.ipa
