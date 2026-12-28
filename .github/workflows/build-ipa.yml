@@ -19,7 +19,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -f project.yml ] && [ -f KidsLearning-v2.1-source.zip ]; then
+          if [ ! -f project.yml ] && [ -f KidsLearning-v2.1-source.zip.000 ]; then
+            cat KidsLearning-v2.1-source.zip.000 KidsLearning-v2.1-source.zip.001 > KidsLearning-v2.1-source.zip
+            unzip -o KidsLearning-v2.1-source.zip
+          elif [ ! -f project.yml ] && [ -f KidsLearning-v2.1-source.zip ]; then
             unzip -o KidsLearning-v2.1-source.zip
           elif [ ! -f project.yml ] && [ -f KidsLearning-v2-source.zip ]; then
             unzip -o KidsLearning-v2-source.zip
