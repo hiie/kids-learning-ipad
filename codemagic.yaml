@@ -1,0 +1,55 @@
+workflows:
+  kids-learning-ios:
+    name: KidsLearning iOS (unsigned IPA)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    scripts:
+      - name: Unpack source
+        script: |
+          set -e
+          if [ ! -f project.yml ] && [ -f KidsLearning-v2-source.zip ]; then
+            unzip -o KidsLearning-v2-source.zip
+          elif [ ! -f project.yml ] && [ -f KidsLearning-source.zip ]; then
+            unzip -o KidsLearning-source.zip
+          fi
+          test -f project.yml
+          ls -la
+      - name: Install XcodeGen
+        script: |
+          set -e
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Build unsigned app
+        script: |
+          set -e
+          xcodebuild \
+            -project KidsLearning.xcodeproj \
+            -scheme KidsLearning \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package unsigned IPA
+        script: |
+          set -e
+          APP_PATH="build/Build/Products/Release-iphoneos/KidsLearning.app"
+          test -d "$APP_PATH"
+          plutil -p "$APP_PATH/Info.plist"
+          rm -rf Payload KidsLearning-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry KidsLearning-unsigned.ipa Payload
+          ls -lh KidsLearning-unsigned.ipa
+          shasum -a 256 KidsLearning-unsigned.ipa
+    artifacts:
+      - KidsLearning-unsigned.ipa
